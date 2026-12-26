@@ -21,18 +21,18 @@ public enum ProgressTrackType
 [Group("progress-track", "Create a progress track. For simple progress rolls, use /roll. For scene challenges, use /clock.")]
 public class ProgressTrackCommand : InteractionModuleBase
 {
-    private readonly IEmoteRepository emotes;
+    private readonly IEmoteRepositoryFactory emoteRepositoryFactory;
     private readonly IMoveRepository moves;
     private readonly PlayerDataFactory playerDataFactory;
 
     public ApplicationContext DbContext { get; set; }
     public Random Random { get; }
 
-    public ProgressTrackCommand(ApplicationContext dbContext, Random random, IEmoteRepository emotes, IMoveRepository moves, PlayerDataFactory playerDataFactory)
+    public ProgressTrackCommand(ApplicationContext dbContext, Random random, IEmoteRepositoryFactory emoteRepositoryFactory, IMoveRepository moves, PlayerDataFactory playerDataFactory)
     {
         DbContext = dbContext;
         Random = random;
-        this.emotes = emotes;
+        this.emoteRepositoryFactory = emoteRepositoryFactory;
         this.moves = moves;
         this.playerDataFactory = playerDataFactory;
     }
@@ -100,7 +100,8 @@ public class ProgressTrackCommand : InteractionModuleBase
     int score = 0)
     {
         //await DeferAsync();
-        ProgressTrack track = new(Random, rank, emotes, moves, playerDataFactory, Context.User.Id, title, description, score);        
+        var emotes = await emoteRepositoryFactory.GetForContextAsync(Context);
+        ProgressTrack track = new(Random, rank, emotes, moves, playerDataFactory, Context.User.Id, title, description, score);
         DbContext.ProgressTrackers.Add(track.TrackData);
         await DbContext.SaveChangesAsync();
 
@@ -111,15 +112,15 @@ public class ProgressTrackCommand : InteractionModuleBase
 public class TrackInteractions : InteractionModuleBase<SocketInteractionContext<SocketMessageComponent>> //InteractionModuleBase<SocketInteractionContext<SocketMessageComponent>>
 {
     private readonly Random random;
-    private readonly IEmoteRepository emotes;
+    private readonly IEmoteRepositoryFactory emoteRepositoryFactory;
     private readonly IMoveRepository moves;
     private readonly PlayerDataFactory playerDataFactory;
 
-    public TrackInteractions(ApplicationContext db, Random random, IEmoteRepository emotes, IMoveRepository moves, PlayerDataFactory playerDataFactory)
+    public TrackInteractions(ApplicationContext db, Random random, IEmoteRepositoryFactory emoteRepositoryFactory, IMoveRepository moves, PlayerDataFactory playerDataFactory)
     {
         Db = db;
         this.random = random;
-        this.emotes = emotes;
+        this.emoteRepositoryFactory = emoteRepositoryFactory;
         this.moves = moves;
         this.playerDataFactory = playerDataFactory;
     }
@@ -133,6 +134,7 @@ public class TrackInteractions : InteractionModuleBase<SocketInteractionContext<
 
         action(trackData);
 
+        var emotes = await emoteRepositoryFactory.GetForContextAsync(Context);
         ITrack track = new ProgressTrack(trackData, random, emotes, moves, playerDataFactory);
 
         await Context.Interaction.UpdateAsync(msg =>
@@ -162,6 +164,7 @@ public class TrackInteractions : InteractionModuleBase<SocketInteractionContext<
         var trackData = Db.ProgressTrackers.Find(trackId);
         if (trackData == null) throw new ArgumentException("Progress track not found");
 
+        var emotes = await emoteRepositoryFactory.GetForContextAsync(Context);
         ITrack track = new ProgressTrack(trackData, random, emotes, moves, playerDataFactory);
 
         var roll = track.Roll();

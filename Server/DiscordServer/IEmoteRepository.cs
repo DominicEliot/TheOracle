@@ -53,7 +53,11 @@ public class HardCodedEmoteRepo : IEmoteRepository
 
     private Dictionary<string, IEmote> dictionary;
 
-    public HardCodedEmoteRepo()
+    public HardCodedEmoteRepo() : this(useExternalEmojis: true)
+    {
+    }
+
+    public HardCodedEmoteRepo(bool useExternalEmojis)
     {
         Adventure = new Emoji("🌐");
         AidYourAlly = new Emoji("👥");
@@ -85,16 +89,30 @@ public class HardCodedEmoteRepo : IEmoteRepository
         WithstandDamage = new Emoji("⚙️");
         DecreaseProgress = new Emoji("⏮️");
 
-        MarkProgress = Emote.TryParse("<:progress4:880599822820864060>", out var progress) ? progress : new Emoji("☑️");
-
-        ProgressEmotes = new List<IEmote>
+        if (useExternalEmojis)
         {
-            Emote.TryParse("<:progress0:880599822468534374>", out var progress0) ? progress0 : new Emoji("🟦"),
-            Emote.TryParse("<:progress1:880599822736965702>", out var progress1) ? progress1 : new Emoji("🇮"),
-            Emote.TryParse("<:progress2:880599822724390922>", out var progress2) ? progress2 : new Emoji("🇽"),
-            Emote.TryParse("<:progress3:880599822736957470>", out var progress3) ? progress3 : new Emoji("*️⃣"),
-            Emote.TryParse("<:progress4:880599822820864060>", out var progress4) ? progress4 : new Emoji("#️⃣")
-        }.ToArray();
+            MarkProgress = Emote.Parse("<:progress4:880599822820864060>");
+            ProgressEmotes = new IEmote[]
+            {
+                Emote.Parse("<:progress0:880599822468534374>"),
+                Emote.Parse("<:progress1:880599822736965702>"),
+                Emote.Parse("<:progress2:880599822724390922>"),
+                Emote.Parse("<:progress3:880599822736957470>"),
+                Emote.Parse("<:progress4:880599822820864060>")
+            };
+        }
+        else
+        {
+            MarkProgress = new Emoji("☑️");
+            ProgressEmotes = new IEmote[]
+            {
+                new Emoji("🟦"),
+                new Emoji("🇮"),
+                new Emoji("🇽"),
+                new Emoji("*️⃣"),
+                new Emoji("#️⃣")
+            };
+        }
 
         dictionary = new Dictionary<string, IEmote>(StringComparer.OrdinalIgnoreCase)
         {
