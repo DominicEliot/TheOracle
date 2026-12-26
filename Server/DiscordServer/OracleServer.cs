@@ -142,6 +142,9 @@ class OracleServer
             .AddSingleton<IMoveRepository, JsonMoveRepository>()
             .AddSingleton<IAssetRepository, JsonAssetRepository>()
             .AddSingleton<IEmoteRepository, HardCodedEmoteRepo>()
+            .AddSingleton<IEmoteRepositoryFactory>(sp => new EmoteRepositoryFactory(
+                sp.GetRequiredService<IEmoteRepository>(),
+                new HardCodedEmoteRepo(useExternalEmojis: false)))
             .AddSingleton<IEntityRepository, JsonEntityRepository>()
             .AddSingleton<IMemoryCache, MemoryCache>()
             .AddScoped<PlayerDataFactory>()

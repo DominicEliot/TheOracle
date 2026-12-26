@@ -15,6 +15,7 @@ namespace TheOracle2;
 public class ClockCommand : InteractionModuleBase
 {
     public IEmoteRepository Emotes { get; set; }
+    public IEmoteRepositoryFactory EmoteRepositoryFactory { get; set; }
     public IMoveRepository Moves { get; set; }
     public PlayerDataFactory DataFactory { get; set; }
     public ApplicationContext DbContext { get; set; }
@@ -95,8 +96,9 @@ public class ClockCommand : InteractionModuleBase
       [Summary(description: "A score to pre-set the track, if desired.")] [MinValue(0)][MaxValue(10)]
     int score = 0)
     {
-        SceneChallenge sceneChallenge = new(Emotes, Context.Interaction.User.Id, Moves, DataFactory, segments, 0, title: title, description: description);
-        
+        var emotes = await EmoteRepositoryFactory.GetForContextAsync(Context);
+        SceneChallenge sceneChallenge = new(emotes, Context.Interaction.User.Id, Moves, DataFactory, segments, 0, title: title, description: description);
+
         DbContext.ProgressTrackers.Add(sceneChallenge.TrackData);
         await DbContext.SaveChangesAsync();
 
@@ -107,6 +109,7 @@ public class ClockCommand : InteractionModuleBase
 public class CounterComponents : InteractionModuleBase<SocketInteractionContext<SocketMessageComponent>>
 {
     public IEmoteRepository Emotes { get; set; }
+    public IEmoteRepositoryFactory EmoteRepositoryFactory { get; set; }
     public ApplicationContext DbContext { get; set; }
 
     [ComponentInteraction("clock-advance")]
@@ -163,7 +166,7 @@ public class CounterComponents : InteractionModuleBase<SocketInteractionContext<
             msg.Components = clock.MakeComponents().Build();
             msg.Embed = clock.ToEmbed().Build();
         }).ConfigureAwait(false);
-        
+
         await Context.Interaction.RespondAsync(embed: answerEmbed.Build()).ConfigureAwait(false);
     }
 
@@ -212,8 +215,9 @@ public class CounterComponents : InteractionModuleBase<SocketInteractionContext<
         {
             var track = await DbContext.ProgressTrackers.FindAsync(trackId);
 
-            var scene = new SceneChallenge(Context.Interaction.Message.Embeds.FirstOrDefault(), track, Emotes);
-            
+            var emotes = await EmoteRepositoryFactory.GetForContextAsync(Context);
+            var scene = new SceneChallenge(Context.Interaction.Message.Embeds.FirstOrDefault(), track, emotes);
+
             return;
         }
         if (optionValue.StartsWith("clock"))
